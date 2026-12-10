@@ -83,8 +83,8 @@ export async function fetchJSearch(): Promise<RawJob[]> {
       date_posted: cfg.datePosted,
     });
     try {
-      let res = await fetchWithTimeout(`https://${host}/search?${params}`, { headers });
-      if (res.status === 404) res = await fetchWithTimeout(`https://${host}/search-v2?${params}`, { headers });
+      let res = await fetchWithTimeout(`https://${host}/search-v2?${params}`, { headers });
+      if (res.status === 404) res = await fetchWithTimeout(`https://${host}/search?${params}`, { headers });
       if (!res.ok) throw new Error(`JSearch HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`);
       const body = (await res.json()) as { data?: JSearchJob[] | { jobs?: JSearchJob[] } };
       const list = Array.isArray(body.data) ? body.data : body.data?.jobs || [];
