@@ -118,7 +118,7 @@ export const agentConfig = {
     jsearch: {
       enabled: true,
       country: "pk",
-      datePosted: "3days" as "all" | "today" | "3days" | "week" | "month",
+      datePosted: "week" as "all" | "today" | "3days" | "week" | "month",
       queries: [
         "full stack developer in Lahore, Pakistan",
         "MERN stack developer in Lahore, Pakistan",
@@ -126,6 +126,16 @@ export const agentConfig = {
         "MERN stack developer in Islamabad, Pakistan",
         "web developer in Rawalpindi, Pakistan",
       ],
+      /**
+       * Only keep jobs you can open and apply to for free. A job is kept when one of its
+       * apply links is the company's own site or one of these platforms (matched against
+       * the platform name or the link's domain). Jobs listed only on paid or reseller sites
+       * (JobLeads, Jooble, Jobrapido, Expertini…) are dropped. Earlier names are preferred.
+       */
+      allowCompanySite: true,
+      freePlatforms: ["linkedin", "indeed", "glassdoor", "rozee", "bayt", "mustakbil", "brightspyre", "careerokay"],
+      /** Never used as an apply link, even when the source marks it as "direct". */
+      paidOrResellers: ["jobleads", "jooble", "jobrapido", "expertini", "pakjobsalert", "jobgether", "whatjobs", "talent.com"],
     },
     /** Needs JOOBLE_API_KEY. Free keys have a small lifetime request limit, so only 2 queries a day. */
     jooble: {

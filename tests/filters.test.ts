@@ -139,6 +139,7 @@ test("JSearch mapping", () => {
     job_title: "MERN Stack Developer",
     employer_name: "Soft Co",
     job_apply_link: "https://apply.test",
+    job_apply_is_direct: true,
     job_description: "Node, React. Send CV to hr@softco.pk",
     job_is_remote: false,
     job_city: "Lahore",
@@ -146,8 +147,38 @@ test("JSearch mapping", () => {
     job_posted_at_datetime_utc: "2026-12-08T09:00:00.000Z",
     job_required_experience: { required_experience_in_months: 12 },
   });
+  assert.ok(j);
   assert.equal(j.remote, false);
   assert.equal(j.location, "Lahore, PK");
   assert.equal(j.sourceMinYears, 1);
   assert.ok(applyRules(j, cfg).pass);
+});
+
+test("JSearch: keeps only free platforms", () => {
+  const base = { job_id: "x", job_title: "MERN Stack Developer", employer_name: "Soft Co" };
+  // Paid / reseller only → dropped
+  assert.equal(
+    mapJSearchJob({ ...base, job_publisher: "JobLeads", job_apply_link: "https://www.jobleads.com/pk/job/1",
+      apply_options: [{ publisher: "JobLeads", apply_link: "https://www.jobleads.com/pk/job/1" },
+        { publisher: "Jooble", apply_link: "https://pk.jooble.org/jdp/1" }] }),
+    null,
+  );
+  // LinkedIn option preferred over a reseller main link
+  assert.equal(
+    mapJSearchJob({ ...base, job_publisher: "JobLeads", job_apply_link: "https://www.jobleads.com/pk/job/1",
+      apply_options: [{ publisher: "LinkedIn", apply_link: "https://pk.linkedin.com/jobs/view/1" }] })?.url,
+    "https://pk.linkedin.com/jobs/view/1",
+  );
+  // Company's own careers page wins
+  assert.equal(
+    mapJSearchJob({ ...base, employer_website: "https://softco.pk", job_publisher: "Indeed",
+      job_apply_link: "https://pk.indeed.com/viewjob?jk=1",
+      apply_options: [{ publisher: "Soft Co Careers", apply_link: "https://careers.softco.pk/jobs/1" }] })?.url,
+    "https://careers.softco.pk/jobs/1",
+  );
+  // Glassdoor by domain even when the publisher name is odd
+  assert.equal(
+    mapJSearchJob({ ...base, job_publisher: "GD", job_apply_link: "https://www.glassdoor.com/job-listing/1" })?.url,
+    "https://www.glassdoor.com/job-listing/1",
+  );
 });

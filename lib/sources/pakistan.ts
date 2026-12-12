@@ -14,6 +14,9 @@ interface JSearchJob {
   employer_name?: string;
   job_publisher?: string;
   job_apply_link?: string;
+  job_apply_is_direct?: boolean;
+  apply_options?: { publisher?: string; apply_link?: string; is_direct?: boolean }[];
+  employer_website?: string | null;
   job_google_link?: string;
   job_description?: string;
   job_is_remote?: boolean;
@@ -32,7 +35,54 @@ interface JSearchJob {
   seniority_level?: string | null;
 }
 
-export function mapJSearchJob(j: JSearchJob): RawJob {
+const hostOf = (u?: string | null) => {
+  try {
+    return new URL(u || "").hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
+
+/**
+ * Picks an apply link on a free platform (company site, LinkedIn, Indeed, Glassdoor…).
+ * Returns null when the job is only listed on paid or reseller sites.
+ */
+export function pickFreeApplyLink(j: JSearchJob, cfg = agentConfig.sources.jsearch): string | null {
+  const options = [
+    { publisher: j.job_publisher, apply_link: j.job_apply_link, is_direct: j.job_apply_is_direct },
+    ...(j.apply_options || []),
+  ]
+    .filter((o) => o.apply_link && /^https?:\/\//i.test(o.apply_link))
+    .filter((o) => {
+      const name = `${o.publisher || ""} ${hostOf(o.apply_link)}`.toLowerCase();
+      return !cfg.paidOrResellers.some((p) => name.includes(p.toLowerCase()));
+    });
+
+  const companyHost = hostOf(j.employer_website);
+  const platformRank = (o: (typeof options)[number]) => {
+    const name = `${o.publisher || ""} ${hostOf(o.apply_link)}`.toLowerCase();
+    return cfg.freePlatforms.findIndex((p) => name.includes(p.toLowerCase()));
+  };
+
+  if (cfg.allowCompanySite) {
+    const direct = options.find(
+      (o) =>
+        o.is_direct === true ||
+        (companyHost && (hostOf(o.apply_link) === companyHost || hostOf(o.apply_link).endsWith(`.${companyHost}`))),
+    );
+    if (direct) return direct.apply_link!;
+  }
+  const ranked = options
+    .map((o) => ({ o, r: platformRank(o) }))
+    .filter((x) => x.r >= 0)
+    .sort((a, b) => a.r - b.r);
+  return ranked[0]?.o.apply_link || null;
+}
+
+/** Returns null when the job can only be opened on a paid or reseller site. */
+export function mapJSearchJob(j: JSearchJob): RawJob | null {
+  const url = pickFreeApplyLink(j);
+  if (!url) return null;
   const months = j.job_required_experience?.required_experience_in_months;
   let sourceMinYears: number | null = null;
   if (typeof j.required_experience_years === "number") sourceMinYears = j.required_experience_years;
@@ -55,7 +105,7 @@ export function mapJSearchJob(j: JSearchJob): RawJob {
     company: j.employer_name || "",
     location: remote ? `Remote (${location})` : location,
     remote,
-    url: j.job_apply_link || j.job_google_link || "",
+    url,
     description: htmlToText(j.job_description),
     descriptionHtml: j.job_description,
     postedAt: toDate(j.job_posted_at_datetime_utc ?? j.job_posted_at_timestamp),
@@ -72,6 +122,7 @@ export async function fetchJSearch(): Promise<RawJob[]> {
   const headers = { "X-RapidAPI-Key": key, "X-RapidAPI-Host": host };
   const out = new Map<string, RawJob>();
   const errors: string[] = [];
+  let paidOnly = 0;
 
   // Sequential on purpose: the free plan rate-limits bursts.
   for (const q of cfg.queries) {
@@ -88,12 +139,18 @@ export async function fetchJSearch(): Promise<RawJob[]> {
       if (!res.ok) throw new Error(`JSearch HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`);
       const body = (await res.json()) as { data?: JSearchJob[] | { jobs?: JSearchJob[] } };
       const list = Array.isArray(body.data) ? body.data : body.data?.jobs || [];
-      for (const j of list) if (j?.job_id) out.set(j.job_id, mapJSearchJob(j));
+      for (const j of list) {
+        if (!j?.job_id) continue;
+        const mapped = mapJSearchJob(j);
+        if (mapped) out.set(j.job_id, mapped);
+        else paidOnly++;
+      }
     } catch (e) {
       errors.push((e as Error).message);
       if (/HTTP 4(01|03|29)/.test((e as Error).message)) break; // bad key or quota used up
     }
   }
+  if (paidOnly) console.log(`JSearch: skipped ${paidOnly} jobs listed only on paid or reseller sites`);
   if (!out.size && errors.length) throw new Error(errors[0]);
   return [...out.values()];
 }
