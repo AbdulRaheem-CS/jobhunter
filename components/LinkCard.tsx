@@ -11,6 +11,7 @@ export function LinkCard({ job }: { job: JobView }) {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
+  const search = encodeURIComponent(`${job.title} ${job.company}`.trim());
 
   function generate() {
     setError("");
@@ -31,9 +32,28 @@ export function LinkCard({ job }: { job: JobView }) {
     <div className="card">
       <JobHeader job={job} />
       <div className="actions">
-        <a className="btn primary" href={job.url} target="_blank" rel="noreferrer">
-          Open &amp; apply
-        </a>
+        {job.reseller ? (
+          <>
+            <a className="btn primary" href={`https://www.google.com/search?q=${search}`} target="_blank" rel="noreferrer">
+              Find original
+            </a>
+            <a
+              className="btn"
+              href={`https://www.linkedin.com/jobs/search/?keywords=${search}&location=Pakistan`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Search LinkedIn
+            </a>
+            <a className="btn" href={job.url} target="_blank" rel="noreferrer">
+              Open reseller page
+            </a>
+          </>
+        ) : (
+          <a className="btn primary" href={job.url} target="_blank" rel="noreferrer">
+            Open &amp; apply
+          </a>
+        )}
         <button onClick={generate} disabled={pending}>
           {pending ? "Writing…" : letter ? "Rewrite cover letter" : "Write cover letter"}
         </button>

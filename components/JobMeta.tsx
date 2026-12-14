@@ -21,6 +21,7 @@ export function JobHeader({ job }: { job: JobView }) {
         </span>
       </div>
       <div className="chips">
+        {job.reseller && <span className="chip warn">Reseller listing: find the original post</span>}
         {job.fit != null && (
           <span className={`chip ${job.fit >= 75 ? "good" : job.fit >= 55 ? "" : "warn"}`}>Fit {job.fit}/100</span>
         )}

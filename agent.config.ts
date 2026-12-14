@@ -20,6 +20,15 @@ export const agentConfig = {
     "web application developer",
     "javascript developer",
     "typescript developer",
+    // Broader titles: the description must still mention a JS/TS tech, and the AI checks the real stack.
+    "frontend",
+    "front end",
+    "front-end",
+    "backend",
+    "back end",
+    "back-end",
+    "software engineer",
+    "software developer",
   ],
 
   /**
@@ -127,19 +136,25 @@ export const agentConfig = {
         "web developer in Rawalpindi, Pakistan",
       ],
       /**
-       * Only keep jobs you can open and apply to for free. A job is kept when one of its
-       * apply links is the company's own site or one of these platforms (matched against
-       * the platform name or the link's domain). Jobs listed only on paid or reseller sites
-       * (JobLeads, Jooble, Jobrapido, Expertini…) are dropped. Earlier names are preferred.
+       * Preferred apply links: the company's own site or one of these platforms (matched
+       * against the platform name or the link's domain). Earlier names are preferred.
        */
       allowCompanySite: true,
       freePlatforms: ["linkedin", "indeed", "glassdoor", "rozee", "bayt", "mustakbil", "brightspyre", "careerokay"],
-      /** Never used as an apply link, even when the source marks it as "direct". */
+      /**
+       * Most Google Jobs results for these cities are listed only on reseller sites. true = keep
+       * them as labelled leads, with buttons to find the original post. false = drop them.
+       */
+      includeResellerLeads: true,
+      /** Never treated as a free apply link, even when the source marks it as "direct". */
       paidOrResellers: ["jobleads", "jooble", "jobrapido", "expertini", "pakjobsalert", "jobgether", "whatjobs", "talent.com"],
     },
-    /** Needs JOOBLE_API_KEY. Free keys have a small lifetime request limit, so only 2 queries a day. */
+    /**
+     * Off: Jooble's API answers every request with a Cloudflare block page (HTTP 403, Dec 2026).
+     * Needs JOOBLE_API_KEY. Free keys have a small lifetime request limit, so only 2 queries a day.
+     */
     jooble: {
-      enabled: true,
+      enabled: false,
       host: "jooble.org",
       queries: [
         { keywords: "MERN stack developer", location: "Pakistan" },

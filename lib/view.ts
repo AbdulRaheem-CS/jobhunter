@@ -9,6 +9,7 @@ export interface JobView {
   location: string;
   remote: boolean | null;
   url: string;
+  reseller: boolean;
   source: string;
   description: string;
   status: string;
@@ -37,6 +38,7 @@ export function toView(j: JobDoc): JobView {
     location: j.location,
     remote: j.remote,
     url: j.url,
+    reseller: !!j.reseller,
     source: SOURCE_LABELS[j.source] || j.source,
     description: j.description || "",
     status: j.status,

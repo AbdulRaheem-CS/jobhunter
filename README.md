@@ -63,7 +63,7 @@ Add both. The agent tries Claude on every call; if Claude has no credits or erro
 ### 5. Optional: onsite jobs in Lahore / Islamabad / Rawalpindi
 The free remote boards are mostly remote jobs. For local onsite jobs, add:
 - **JSearch** (Google for Jobs: LinkedIn, Indeed, Glassdoor, Rozee…): sign up on **rapidapi.com**, subscribe to JSearch's free Basic plan (200 requests/month), copy your key → `RAPIDAPI_KEY`. The default config uses 5 searches a day (about 150 a month).
-- **Jooble:** request a key at **jooble.org/api/about** → `JOOBLE_API_KEY`.
+- **Jooble:** request a key at **jooble.org/api/about** → `JOOBLE_API_KEY`. Turned off in `agent.config.ts` because its API currently blocks requests.
 
 ### 6. Deploy on Vercel
 1. **vercel.com → Add New → Project →** import your GitHub repo.
@@ -110,7 +110,7 @@ Edit **`agent.config.ts`**, commit and push; Vercel redeploys.
 | Setting | Default |
 |---|---|
 | `maxYearsExperience` | `2` |
-| `roleKeywords` | full stack, MERN, web/website developer, JavaScript/TypeScript developer… |
+| `roleKeywords` | full stack, MERN, web developer, frontend, backend, software engineer… |
 | `excludeTitleWords` | senior, lead, principal, staff, architect, manager… |
 | `excludeStackWords` | .NET, Java, PHP, Python, WordPress, Shopify, React Native… |
 | `allowInternships` | `false` |
@@ -119,6 +119,7 @@ Edit **`agent.config.ts`**, commit and push; Vercel redeploys.
 | `ai.minFitScore` | `55` (0–100) |
 | `sending.dailyCap` | `25` emails per 24 h |
 | `sending.sameAddressCooldownDays` | `30` |
+| `sources.jsearch.includeResellerLeads` | `true` (jobs found only on sites like JobLeads are kept, with a label) |
 | `sources.jsearch.queries` | 5 searches for Lahore / Islamabad / Rawalpindi |
 
 To change the daily time, edit the `schedule` in `vercel.json` (it is in UTC; `30 3 * * *` = 03:30 UTC = 08:30 PKT). The Hobby plan allows one run per day.

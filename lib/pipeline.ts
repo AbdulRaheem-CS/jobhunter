@@ -101,7 +101,10 @@ export async function ingestJobs(raws: RawJob[]): Promise<{ inserted: number; pa
   const ids = raws.map(jobId);
   const existing = new Set((await col.find({ _id: { $in: ids } }, { projection: { _id: 1 } }).toArray()).map((d) => d._id));
 
-  const fresh = raws.filter((r, i) => !existing.has(ids[i]));
+  const fresh = raws
+    .filter((r, i) => !existing.has(ids[i]))
+    // When the same job is also on a free platform, keep that copy and not the reseller's.
+    .sort((a, b) => Number(!!a.reseller) - Number(!!b.reseller));
   const keys = [...new Set(fresh.map(dedupeKeyOf))];
   const recentKeys = new Set(
     (
@@ -130,6 +133,7 @@ export async function ingestJobs(raws: RawJob[]): Promise<{ inserted: number; pa
       location: truncate(raw.location, 200),
       remote: raw.remote,
       url: raw.url,
+      reseller: !!raw.reseller,
       description: truncate(raw.description, 9000),
       postedAt: raw.postedAt,
       dedupeKey,

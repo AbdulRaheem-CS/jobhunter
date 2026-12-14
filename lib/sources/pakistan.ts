@@ -79,9 +79,13 @@ export function pickFreeApplyLink(j: JSearchJob, cfg = agentConfig.sources.jsear
   return ranked[0]?.o.apply_link || null;
 }
 
-/** Returns null when the job can only be opened on a paid or reseller site. */
-export function mapJSearchJob(j: JSearchJob): RawJob | null {
-  const url = pickFreeApplyLink(j);
+/** Jobs listed only on paid or reseller sites become leads, or null when those are turned off. */
+export function mapJSearchJob(j: JSearchJob, cfg = agentConfig.sources.jsearch): RawJob | null {
+  const freeUrl = pickFreeApplyLink(j, cfg);
+  const resellerUrl = cfg.includeResellerLeads
+    ? [j.job_apply_link, ...(j.apply_options || []).map((o) => o.apply_link)].find((u) => u && /^https?:\/\//i.test(u))
+    : undefined;
+  const url = freeUrl || resellerUrl;
   if (!url) return null;
   const months = j.job_required_experience?.required_experience_in_months;
   let sourceMinYears: number | null = null;
@@ -106,6 +110,7 @@ export function mapJSearchJob(j: JSearchJob): RawJob | null {
     location: remote ? `Remote (${location})` : location,
     remote,
     url,
+    reseller: !freeUrl,
     description: htmlToText(j.job_description),
     descriptionHtml: j.job_description,
     postedAt: toDate(j.job_posted_at_datetime_utc ?? j.job_posted_at_timestamp),

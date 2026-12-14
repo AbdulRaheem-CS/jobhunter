@@ -32,7 +32,9 @@ const BLOCKED_LOCAL = [
   "postmaster",
 ];
 
-const BLOCKED_DOMAINS = ["example.com", "example.org", "email.com", "domain.com", "yourcompany.com", "sentry.io"];
+const BLOCKED_DOMAINS = ["example.com", "example.org", "email.com", "domain.com", "yourcompany.com", "sentry.io",
+  // Job resellers: their own inboxes, never the employer's.
+  "jobleads.com", "jooble.org", "jobrapido.com", "expertini.com", "bebee.com"];
 
 const GOOD_LOCAL_HINTS = /(hr|career|careers|job|jobs|recruit|talent|hiring|cv|resume|apply|people|hire|work)/i;
 const APPLY_CONTEXT =

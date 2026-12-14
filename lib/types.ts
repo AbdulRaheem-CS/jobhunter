@@ -27,6 +27,8 @@ export interface RawJob {
   sourceMinYears?: number | null;
   /** Seniority label the source gives (Jobicy/Himalayas). */
   seniorityHint?: string | null;
+  /** Only listed on a paid or reseller site: a lead to look up elsewhere, not a direct apply link. */
+  reseller?: boolean;
 }
 
 export type JobStatus =
@@ -58,6 +60,7 @@ export interface JobDoc {
   location: string;
   remote: boolean | null;
   url: string;
+  reseller?: boolean;
   description: string;
   postedAt: Date | null;
   dedupeKey: string;

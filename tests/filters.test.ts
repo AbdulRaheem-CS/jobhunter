@@ -44,6 +44,8 @@ test("titles: matches and exclusions", () => {
   assert.ok(titleMatches("Software Engineer (Node.js)", cfg).ok);
   assert.ok(titleMatches("Website Developer", cfg).ok);
   assert.ok(titleMatches("JavaScript Developer", cfg).ok);
+  assert.ok(titleMatches("Back End Developer", cfg).ok);
+  assert.ok(titleMatches("Associate Software Engineer", cfg).ok);
   assert.equal(titleMatches("Senior Full Stack Developer", cfg).ok, false);
   assert.equal(titleMatches("Sr. MERN Developer", cfg).ok, false);
   assert.equal(titleMatches("Full Stack Developer (.NET)", cfg).ok, false);
@@ -154,15 +156,15 @@ test("JSearch mapping", () => {
   assert.ok(applyRules(j, cfg).pass);
 });
 
-test("JSearch: keeps only free platforms", () => {
+test("JSearch: prefers free platforms, marks reseller-only jobs as leads", () => {
   const base = { job_id: "x", job_title: "MERN Stack Developer", employer_name: "Soft Co" };
-  // Paid / reseller only → dropped
-  assert.equal(
-    mapJSearchJob({ ...base, job_publisher: "JobLeads", job_apply_link: "https://www.jobleads.com/pk/job/1",
-      apply_options: [{ publisher: "JobLeads", apply_link: "https://www.jobleads.com/pk/job/1" },
-        { publisher: "Jooble", apply_link: "https://pk.jooble.org/jdp/1" }] }),
-    null,
-  );
+  // Paid / reseller only → a labelled lead, or dropped when leads are turned off
+  const resold = { ...base, job_publisher: "JobLeads", job_apply_link: "https://www.jobleads.com/pk/job/1",
+    apply_options: [{ publisher: "Jooble", apply_link: "https://pk.jooble.org/jdp/1" }] };
+  assert.equal(mapJSearchJob(resold)?.reseller, true);
+  assert.equal(mapJSearchJob(resold)?.url, "https://www.jobleads.com/pk/job/1");
+  assert.equal(mapJSearchJob(resold, { ...cfg.sources.jsearch, includeResellerLeads: false }), null);
+  assert.equal(mapJSearchJob({ ...base, job_publisher: "LinkedIn", job_apply_link: "https://pk.linkedin.com/jobs/view/1" })?.reseller, false);
   // LinkedIn option preferred over a reseller main link
   assert.equal(
     mapJSearchJob({ ...base, job_publisher: "JobLeads", job_apply_link: "https://www.jobleads.com/pk/job/1",
